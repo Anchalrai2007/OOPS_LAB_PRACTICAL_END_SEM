@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Contact Management System</title>
+
+    <style>
+        :root{
+            --gold:#f5c97a;
+            --purple:#7f5af0;
+            --glass:rgba(255,255,255,0.12);
+        }
+        *{box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+
+        body{
+            margin:0;height:100vh;
+            background:linear-gradient(135deg,#0d0221,#000);
+            display:flex;justify-content:center;align-items:center;color:white;
+        }
+
+        .dashboard{
+            width:520px;padding:36px;border-radius:24px;
+            background:var(--glass);backdrop-filter:blur(18px);
+        }
+
+        h1{text-align:center;color:var(--gold);margin:0;}
+        h3{text-align:center;color:#e0d7ff;margin:8px 0 22px;}
+
+        .input-box{margin-bottom:14px;}
+        .input-box input{
+            width:100%;padding:14px;border:none;border-radius:12px;
+            background:rgba(0,0,0,0.55);color:white;
+        }
+
+        .btn-group{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+        button{
+            padding:13px;border:none;border-radius:14px;
+            font-weight:700;cursor:pointer;color:white;
+        }
+        .add{background:#f5c97a;color:#2b1d00;}
+        .update{background:#7f5af0;}
+        .delete{background:#ff4d6d;}
+        .get{background:#3a0ca3;}
+        .full{grid-column:span 2;}
+
+        #msg{margin:14px 0;text-align:center;color:var(--gold);}
+
+        table{
+            width:100%;
+            border-collapse:collapse;
+            margin-top:12px;
+            display:none;
+        }
+        th,td{padding:10px;text-align:center;}
+        th{background:#7f5af0;color:white;}
+        td{background:white;color:black;}
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+    <h1>Contact Management</h1>
+    <h3>Royal CRUD App • Spring Boot</h3>
+
+    <div class="input-box">
+        <input id="sid" placeholder="Person ID">
+    </div>
+
+    <div class="input-box">
+        <input id="name" placeholder="Contact Name">
+    </div>
+
+    <div class="input-box">
+        <input id="phone" placeholder="Contact Number">
+    </div>
+
+    <div class="btn-group">
+        <button class="add" onclick="addStudent()">ADD</button>
+        <button class="update" onclick="updateStudent()">UPDATE</button>
+        <button class="delete" onclick="deleteStudent()">DELETE</button>
+        <button class="get full" onclick="getAllStudents()">GET ALL</button>
+    </div>
+
+    <div id="msg"></div>
+
+    <table id="table">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Phone</th>
+        </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    const url = "http://localhost:8080/students";
+    const msg = document.getElementById("msg");
+
+    function sidInput(){ return document.getElementById("sid").value.trim(); }
+    function nameInput(){ return document.getElementById("name").value.trim(); }
+    function phoneInput(){ return document.getElementById("phone").value.trim(); }
+
+    function clearForm(){
+        document.getElementById("sid").value="";
+        document.getElementById("name").value="";
+        document.getElementById("phone").value="";
+    }
+
+    function addStudent(){
+        const sid = sidInput();
+        const name = nameInput();
+        const phone = phoneInput();
+
+        if(!sid || !name || !phone){
+            msg.innerText="All fields are required";
+            return;
+        }
+
+        fetch(url,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({ id:Number(sid), name:name, phone:phone })
+        })
+        .then(r=>r.text())
+        .then(d=>{
+            msg.innerText=d;
+            clearForm();
+        });
+    }
+
+    function updateStudent(){
+        fetch(url+"/"+sidInput(),{
+            method:"PUT",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+                name:nameInput(),
+                phone:phoneInput()
+            })
+        })
+        .then(r=>r.text())
+        .then(d=>{
+            msg.innerText=d;
+            clearForm();
+        });
+    }
+
+    function deleteStudent(){
+        fetch(url+"/"+sidInput(),{method:"DELETE"})
+        .then(r=>r.text())
+        .then(d=>{
+            msg.innerText=d;
+            clearForm();
+        });
+    }
+
+    function getAllStudents(){
+        fetch(url)
+        .then(r=>r.json())
+        .then(data=>{
+            const table=document.getElementById("table");
+            const body=table.querySelector("tbody");
+            body.innerHTML="";
+
+            if(data.length===0){
+                msg.innerText="No records found";
+                table.style.display="none";
+                return;
+            }
+
+            data.forEach(s=>{
+                body.innerHTML+=`
+                <tr>
+                    <td>${s.id}</td>
+                    <td>${s.name}</td>
+                    <td>${s.phone}</td>
+                </tr>`;
+            });
+
+            table.style.display="table";
+        });
+    }
+</script>
+
+</body>
+</html>
